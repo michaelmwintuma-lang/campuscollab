@@ -1,13 +1,15 @@
-// handle registration form
+// handle registration form submission
 const registerForm = document.getElementById('registerForm');
 if (registerForm) {
   registerForm.addEventListener('submit', async e => {
     e.preventDefault();
     
+    // get form values
     const name = document.getElementById('name').value.trim();
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     
+    // disable button during submission
     const submitBtn = registerForm.querySelector('button[type="submit"]');
     const originalText = submitBtn.textContent;
     submitBtn.disabled = true;
@@ -33,12 +35,13 @@ if (registerForm) {
   });
 }
 
-// handle login form
+// handle login form submission
 const loginForm = document.getElementById('loginForm');
 if (loginForm) {
   loginForm.addEventListener('submit', async e => {
     e.preventDefault();
     
+    // get email and password
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     
@@ -50,6 +53,7 @@ if (loginForm) {
     try {
       const res = await window.api.loginUser(email, password);
       if (res.user) {
+        // save user to session storage
         sessionStorage.setItem('user', JSON.stringify(res.user));
         submitBtn.textContent = 'Success!';
         setTimeout(() => {

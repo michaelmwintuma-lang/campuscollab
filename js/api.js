@@ -1,11 +1,11 @@
 // API functions for backend communication
-//const API_BASE = "http://localhost:4000/api";
+//const API_BASE = "http://localhost:4000/api"; // local dev
 
-const API_BASE = "https://backend-host-ykn3.onrender.com/api";
+const API_BASE = "https://backend-host-ykn3.onrender.com/api"; // production
 
-// helper to handle json responses and errors
+// helper to handle json responses and errors - used by all api calls
 async function handleJSONResponse(res){
-  const data = await res.json().catch(()=>({}));
+  const data = await res.json().catch(()=>({})); // fallback to empty obj if json fails
   if (!res.ok) {
     const error = new Error(data.message || `HTTP error! status: ${res.status}`);
     error.status = res.status;
@@ -15,6 +15,7 @@ async function handleJSONResponse(res){
   return data;
 }
 
+// register a new user
 async function registerUser(name, email, password){
   try {
     const res = await fetch(`${API_BASE}/register`, {
@@ -24,6 +25,7 @@ async function registerUser(name, email, password){
     });
     return handleJSONResponse(res);
   } catch (err) {
+    // handle network errors
     if (err instanceof TypeError) {
       throw new Error(`Network error: Could not connect to server at ${API_BASE}. Make sure the backend server is running on port 4000.`);
     }
@@ -31,6 +33,7 @@ async function registerUser(name, email, password){
   }
 }
 
+// login user with email and password
 async function loginUser(email, password){
   try {
     const res = await fetch(`${API_BASE}/login`, {
@@ -47,6 +50,7 @@ async function loginUser(email, password){
   }
 }
 
+// create a new team
 async function createTeam(teamName, user_Id){
   try {
     const res = await fetch(`${API_BASE}/team/create`, {
@@ -63,6 +67,7 @@ async function createTeam(teamName, user_Id){
   }
 }
 
+// join an existing team by team id
 async function joinTeam(teamId, user_Id){
   try {
     const res = await fetch(`${API_BASE}/team/join`, {
@@ -79,6 +84,7 @@ async function joinTeam(teamId, user_Id){
   }
 }
 
+// get all members of a team
 async function getTeamMembers(team_Id){
   try {
     const res = await fetch(`${API_BASE}/team/${team_Id}/members`);
@@ -91,7 +97,7 @@ async function getTeamMembers(team_Id){
   }
 }
 
-// gets all teams - might filter by user later
+// gets all teams - might filter by user later (not implemented yet)
 async function getTeamsForUser(user_Id){
   try {
     const res = await fetch(`${API_BASE}/team`);
@@ -104,6 +110,7 @@ async function getTeamsForUser(user_Id){
   }
 }
 
+// get statistics for a team
 async function getTeamStats(teamId){
   try {
     const res = await fetch(`${API_BASE}/team/${teamId}/stats`);
@@ -116,6 +123,7 @@ async function getTeamStats(teamId){
   }
 }
 
+// get details for a specific team
 async function getTeamDetails(teamId){
   try {
     const res = await fetch(`${API_BASE}/team/${teamId}`);
@@ -128,6 +136,7 @@ async function getTeamDetails(teamId){
   }
 }
 
+// create a new task
 async function createTask(task){
   try {
     const res = await fetch(`${API_BASE}/task`, {
@@ -144,6 +153,7 @@ async function createTask(task){
   }
 }
 
+// get all tasks for a team
 async function getTasksByTeam(team_Id){
   try {
     const res = await fetch(`${API_BASE}/task/team/${team_Id}`);
@@ -156,6 +166,7 @@ async function getTasksByTeam(team_Id){
   }
 }
 
+// update an existing task
 async function updateTask(id, fields){
   try {
     const res = await fetch(`${API_BASE}/task/${id}`, {
@@ -172,6 +183,7 @@ async function updateTask(id, fields){
   }
 }
 
+// delete a task
 async function deleteTask(id){
   try {
     const res = await fetch(`${API_BASE}/task/${id}`, {
@@ -186,7 +198,7 @@ async function deleteTask(id){
   }
 }
 
-// expose to window for global access
+// expose to window for global access - used by other scripts
 window.api = {
   registerUser,
   loginUser,

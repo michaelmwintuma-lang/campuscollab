@@ -1,4 +1,4 @@
-// check if user is logged in
+// check if user is logged in - redirect if not
 const user = JSON.parse(sessionStorage.getItem('user') || 'null');
 if (!user) {
   // Redirect to root index.html
@@ -13,7 +13,7 @@ if (!user) {
   if (nameEl) nameEl.textContent = user.name;
 }
 
-// logout button
+// logout button - clears session and redirects
 const logoutBtn = document.getElementById('logoutBtn');
 if (logoutBtn) {
   logoutBtn.addEventListener('click', (e) => {
@@ -30,11 +30,11 @@ if (logoutBtn) {
   });
 }
 
-// get team id from url params
+// get team id from url params - supports both formats
 const params = new URLSearchParams(location.search);
 const teamIdParam = params.get('teamId') || params.get('team_Id');
 
-// load team page data
+// load team page data - main function for team page
 async function loadTeamPage(){
   const teamTitle = document.getElementById('teamTitle');
   const membersList = document.getElementById('membersList');
@@ -43,7 +43,7 @@ async function loadTeamPage(){
     if (membersList) membersList.innerHTML = '<div style="text-align: center; padding: 1rem; color: var(--text-light);">Loading...</div>';
     
     try {
-      // Load team details
+      // Load team details first
       const teamData = await window.api.getTeamDetails(teamIdParam);
       if (teamData.team) {
         teamTitle.textContent = `Team Dashboard - ${teamData.team.name}`;
@@ -60,7 +60,7 @@ async function loadTeamPage(){
       membersList.innerHTML = '';
       
       if (data.members && data.members.length > 0) {
-        // Get tasks for each member from stats
+        // Get tasks for each member from stats - build a map
         const memberTasksMap = {};
         if (stats.tasksByMember) {
           stats.tasksByMember.forEach(m => {
@@ -68,7 +68,7 @@ async function loadTeamPage(){
           });
         }
         
-        // Load all tasks to get details
+        // Load all tasks to get details - need full task info
         const tasksData = await window.api.getTasksByTeam(teamIdParam);
         const tasksByMember = {};
         if (tasksData.tasks) {
@@ -128,7 +128,7 @@ async function loadTeamPage(){
   }
 }
 
-// Update statistics display
+// Update statistics display - updates all the stat numbers
 function updateStatistics(stats) {
   document.getElementById('totalTasks').textContent = stats.totalTasks || 0;
   document.getElementById('pendingTasks').textContent = stats.tasksByStatus?.Pending || 0;
@@ -136,7 +136,7 @@ function updateStatistics(stats) {
   document.getElementById('completedTasks').textContent = stats.tasksByStatus?.Completed || 0;
   document.getElementById('memberCount').textContent = stats.memberCount || 0;
   
-  // Update progress bar
+  // Update progress bar - calculate completion percentage
   const total = stats.totalTasks || 1;
   const completed = stats.tasksByStatus?.Completed || 0;
   const percent = Math.round((completed / total) * 100);
@@ -144,7 +144,7 @@ function updateStatistics(stats) {
   document.getElementById('progressBar').style.width = `${percent}%`;
 }
 
-// join team form
+// join team form - allows users to join by team id
 const joinTeamForm = document.getElementById('joinTeamForm');
 if (joinTeamForm) {
   joinTeamForm.addEventListener('submit', async e => {
@@ -174,6 +174,7 @@ if (joinTeamForm) {
       submitBtn.textContent = 'Joined!';
       document.getElementById('teamIdJoin').value = '';
       
+      // reload page data after joining
       setTimeout(() => {
         loadTeamPage();
         submitBtn.disabled = false;

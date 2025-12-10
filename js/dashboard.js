@@ -1,4 +1,4 @@
-// check if user is logged in
+// check if user is logged in - get from session storage
 let user;
 try {
   const userData = sessionStorage.getItem('user');
@@ -24,11 +24,11 @@ if (!user) {
   if (nameEl) nameEl.textContent = user.name;
 }
 
-// logout button - ensure it works properly
+// logout button - ensure it works properly (had issues with multiple listeners)
 function setupLogout() {
   const logoutBtn = document.getElementById('logoutBtn');
   if (logoutBtn) {
-    // Remove any existing listeners
+    // Remove any existing listeners by cloning
     const newLogoutBtn = logoutBtn.cloneNode(true);
     logoutBtn.parentNode.replaceChild(newLogoutBtn, logoutBtn);
     
@@ -61,7 +61,7 @@ if (document.readyState === 'loading') {
   setTimeout(setupLogout, 100);
 }
 
-// Setup back button
+// Setup back button - goes back in history or to login
 function setupBackButton() {
   const backBtn = document.getElementById('backBtn');
   if (backBtn) {
@@ -270,13 +270,13 @@ function setupActivityFeed() {
   loadActivityFeed();
 }
 
-// load teams and populate dropdowns
+// load teams and populate dropdowns - called on page load
 async function refreshTeamsAndSelect(){
   const teamList = document.getElementById('teamList');
   const selectTeam = document.getElementById('selectTeam');
   const assignUser = document.getElementById('assignUser');
 
-  // show loading
+  // show loading state
   if (teamList) teamList.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-light);">Loading teams...</div>';
   if (selectTeam) selectTeam.innerHTML = '<option value="">Loading...</option>';
   
@@ -306,7 +306,7 @@ async function refreshTeamsAndSelect(){
       if (teamList) teamList.innerHTML = '<p style="text-align: center; color: var(--text-light);">No teams yet. Create one below!</p>';
     }
 
-    // load users for assignment dropdown
+    // load users for assignment dropdown - separate call
     try {
       // Use the same API_BASE as defined in api.js
       const API_BASE = "https://backend-host-ykn3.onrender.com/api";
@@ -362,7 +362,7 @@ async function checkForNewMembers(teams) {
   }
 }
 
-// Load dashboard statistics
+// Load dashboard statistics - aggregates data from all teams
 async function loadDashboardStats() {
   try {
     const data = await window.api.getTeamsForUser(user ? user.id : null);
@@ -382,7 +382,7 @@ async function loadDashboardStats() {
     let pendingTasks = 0;
     let completedTasks = 0;
     
-    // Load stats for each team
+    // Load stats for each team - loop through all teams
     for (const team of teams) {
       try {
         const stats = await window.api.getTeamStats(team.id);
@@ -394,11 +394,12 @@ async function loadDashboardStats() {
       }
     }
     
+    // update stat displays
     document.getElementById('totalTasksStat').textContent = totalTasks;
     document.getElementById('pendingTasksStat').textContent = pendingTasks;
     document.getElementById('completedTasksStat').textContent = completedTasks;
     
-    // Animate counters
+    // Animate counters for better UX
     animateCounter('totalTeamsStat', totalTeams);
     animateCounter('totalTasksStat', totalTasks);
     animateCounter('pendingTasksStat', pendingTasks);
@@ -713,7 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// load tasks for selected team
+// load tasks for selected team - displays in task list
 async function loadTasks(teamId){
   if (!teamId) {
     const ul = document.getElementById('taskList');
@@ -728,7 +729,7 @@ async function loadTasks(teamId){
     const data = await window.api.getTasksByTeam(teamId);
     ul.innerHTML = '';
     
-    // Group tasks by status
+    // Group tasks by status - organize them
     const tasksByStatus = {
       'Pending': [],
       'In Progress': [],
@@ -801,6 +802,7 @@ async function loadTasks(teamId){
 }
 
 // Edit task handler - exposed to global scope for onclick handlers
+// using prompts for now, could make a modal later
 window.editTask = async function(id, title, description, assignedTo, dueDate, status) {
   // Escape HTML entities for display in prompt
   const escapeHtml = (text) => {
@@ -836,7 +838,7 @@ window.editTask = async function(id, title, description, assignedTo, dueDate, st
       due_date: newDueDate || null
     });
     
-    // Track activity
+    // Track activity - check if status changed
     const wasStatusChange = newStatus !== status;
     if (wasStatusChange) {
       addActivity(ACTIVITY_TYPES.TASK_STATUS_CHANGED, {
@@ -853,6 +855,7 @@ window.editTask = async function(id, title, description, assignedTo, dueDate, st
     }
     loadActivityFeed();
     
+    // refresh the task list
     const teamId = document.getElementById('selectTeam')?.value;
     if (teamId) {
       loadTasks(teamId);
@@ -874,13 +877,14 @@ window.deleteTaskHandler = async function(id, title) {
     
     await window.api.deleteTask(id);
     
-    // Track activity
+    // Track activity for deletion
     addActivity(ACTIVITY_TYPES.TASK_DELETED, {
       taskTitle: taskTitle,
       taskId: id
     });
     loadActivityFeed();
     
+    // refresh everything
     const teamId = document.getElementById('selectTeam')?.value;
     if (teamId) {
       loadTasks(teamId);
